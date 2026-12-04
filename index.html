@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04080f">
+<title>O.R.I.O.N.</title>
+<style>
+/* ===== THEME: warna status dikendalikan lewat body[data-state] ===== */
+:root{--bg:#04080f;--panel:#08121d;--line:#14344d;--txt:#cfeeff;--dim:#5d8199;--cyan:#27e1ff;--amber:#ffb627;--green:#2dff9a;--red:#ff4d6d;--c:var(--dim)}
+body[data-state=listening]{--c:var(--cyan)}
+body[data-state=thinking]{--c:var(--amber)}
+body[data-state=speaking]{--c:var(--green)}
+body[data-state=off]{--c:var(--red)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(circle at 50% 0,#0b2236,var(--bg) 65%);color:var(--txt);font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.brand{font-size:18px;letter-spacing:.18em;color:var(--cyan)}
+header small{display:block;color:var(--dim);font-size:10px}
+.pills{display:flex;gap:6px;align-items:center}
+.pill{border:1px solid var(--c);color:var(--c);padding:2px 8px;border-radius:99px;font-size:11px}
+#pNet{--c:var(--green)}#pNet.bad{--c:var(--red)}
+button{font:inherit;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:40px}
+button:active{filter:brightness(1.4)}
+button.on{border-color:var(--c);color:var(--c);box-shadow:0 0 8px var(--c)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan)}
+/* ===== HUD ORB ===== */
+.hud{display:flex;flex-direction:column;align-items:center;padding:20px 0 8px;gap:4px}
+.orb{position:relative;width:104px;height:104px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 22px var(--c);display:grid;place-items:center;transition:.3s}
+.orb::before,.orb::after{content:"";position:absolute;border-radius:50%;border:1px dashed var(--c);opacity:.7}
+.orb::before{inset:-14px;animation:spin 12s linear infinite}
+.orb::after{inset:12px;animation:spin 6s linear infinite reverse}
+.core{width:32px;height:32px;border-radius:50%;background:var(--c);box-shadow:0 0 18px var(--c);transition:.3s}
+body[data-state=listening] .core{animation:pulse 1.6s ease-in-out infinite}
+body[data-state=thinking] .orb::before{animation-duration:1.2s}
+body[data-state=thinking] .core{animation:pulse .6s ease-in-out infinite}
+body[data-state=speaking] .core{animation:pulse .35s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.4);opacity:.55}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#stLabel{margin-top:14px;color:var(--c);letter-spacing:.12em;font-size:13px}
+#stSub{color:var(--dim);font-size:11px;min-height:16px;text-align:center;padding:0 12px}
+/* ===== LOG ===== */
+#log{flex:1;overflow-y:auto;margin:6px 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px}
+.msg{padding:5px 8px;margin:3px 0;border-left:3px solid var(--dim);word-break:break-word}
+.msg .t{color:var(--dim);font-size:10px;margin-right:6px}
+.msg.user{border-color:var(--cyan)}
+.msg.ai{border-color:var(--green)}
+.msg.act{border-color:var(--amber);color:var(--amber)}
+.msg.ok{border-color:var(--green);color:var(--green)}
+.msg.err{border-color:var(--red);color:var(--red)}
+.msg.sys{color:var(--dim)}
+.msg a{color:var(--cyan)}
+/* ===== KONTROL ===== */
+footer{padding:6px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:6px}.row>*{flex:1}
+input,textarea{font:inherit;background:#050d16;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px;width:100%}
+#txt{flex:3}
+dialog{margin:auto;width:min(92vw,420px);background:var(--panel);color:var(--txt);border:1px solid var(--cyan);border-radius:12px;padding:14px}
+dialog::backdrop{background:#000a}
+dialog label{display:block;margin:10px 0 3px;color:var(--dim);font-size:12px}
+</style>
+</head>
+<body data-state="off">
+
+<header>
+  <div><span class="brand">O.R.I.O.N.</span><small>Operational Reasoning &amp; Insight Network</small></div>
+  <div class="pills"><span id="pMode" class="pill">OFF</span><span id="pNet" class="pill">NET</span><button id="bSet" aria-label="Pengaturan">⚙</button></div>
+</header>
+
+<section class="hud">
+  <div class="orb"><div class="core"></div></div>
+  <div id="stLabel">OFF</div>
+  <div id="stSub"></div>
+</section>
+
+<main id="log" aria-live="polite"></main>
+
+<footer>
+  <div class="row"><button id="bMode">Mode: OFF</button><button id="bMic">Mic mati</button><button id="bLang">id-ID</button></div>
+  <div class="row"><input id="txt" placeholder="Ketik perintah atau &quot;orion&quot;" autocomplete="off"><button id="bSend">Kirim</button></div>
+</footer>
+
+<dialog id="dlg">
+  <b>Pengaturan</b>
+  <label for="fKey">Gemini API Key (disimpan di perangkat ini saja)</label>
+  <input id="fKey" type="password" autocomplete="off" placeholder="AIza...">
+  <label for="fModel">Model Gemini</label>
+  <input id="fModel" placeholder="gemini-2.5-flash">
+  <label for="fHook">URL Webhook MacroDroid</label>
+  <input id="fHook" type="url" placeholder="https://trigger.macrodroid.com/ID/nama">
+  <label><input id="fSearch" type="checkbox" style="width:auto"> Aktifkan pencarian web (Google Search grounding)</label>
+  <div class="row" style="margin-top:12px"><button id="fSave">Simpan</button><button id="fClose">Tutup</button><button id="fWipe">Hapus data</button></div>
+</dialog>
+
+<script>
+/* =====================================================================
+   O.R.I.O.N. v0.1 — kerangka modular
+   Modul: Store · UI · Net · Gemini · Router · Voice · Core
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const norm = s => s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+class AppErr extends Error {}
+
+/* Pola kata pemicu (variasi hasil speech recognition) */
+const WAKE  = /\b(orion|orian|oryon|ori on)\b/;
+const SLEEP = /\b(orion|orian|oryon|ori on) (mati|off)\b/;
+
+/* ---------- Store: localStorage (tanpa API Key di dalam kode) ---------- */
+const Store = {
+  get(k, d = '') { try { return localStorage.getItem('orion.' + k) ?? d; } catch { return d; } },
+  set(k, v)      { try { localStorage.setItem('orion.' + k, v); } catch {} },
+  wipe()         { try { Object.keys(localStorage).filter(k => k.startsWith('orion.')).forEach(k => localStorage.removeItem(k)); } catch {} }
+};
+
+/* ---------- UI: HUD, status, log ---------- */
+const UI = {
+  state(s, label, sub = '') { document.body.dataset.state = s; $('#stLabel').textContent = label; $('#stSub').textContent = sub; },
+  mode(on) { $('#pMode').textContent = on ? 'ON' : 'OFF'; $('#pMode').style.setProperty('--c', on ? 'var(--cyan)' : 'var(--red)'); $('#bMode').textContent = 'Mode: ' + (on ? 'ON' : 'OFF'); $('#bMode').classList.toggle('on', on); },
+  net() { const ok = navigator.onLine; $('#pNet').textContent = ok ? 'ONLINE' : 'OFFLINE'; $('#pNet').classList.toggle('bad', !ok); },
+  log(type, text, href) {
+    const d = document.createElement('div'); d.className = 'msg ' + type;
+    const t = document.createElement('span'); t.className = 't'; t.textContent = new Date().toTimeString().slice(0, 8);
+    d.append(t, document.createTextNode(text + ' '));
+    if (href) { const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = href; d.append(a); }
+    const L = $('#log'); L.append(d); while (L.children.length > 200) L.firstChild.remove(); L.scrollTop = L.scrollHeight;
+  }
+};
+
+/* ---------- Net: pemeriksaan koneksi untuk alur yang butuh internet ---------- */
+const Net = {
+  require() { if (!navigator.onLine) throw new AppErr('Tidak ada internet. Perintah ini butuh koneksi; wake word & mode ON/OFF tetap jalan lokal.'); }
+};
+
+/* ---------- Gemini: system prompt + panggilan API ---------- */
+const Gemini = {
+  hist: [],
+  SYSTEM: `Kamu adalah O.R.I.O.N. (Operational Reasoning & Insight Network), asisten pribadi yang strategis dan analitis.
+Aturan:
+1. Inti dulu: kalimat pertama adalah jawaban/kesimpulan, lalu detail seperlunya. Maksimal 3-4 kalimat kecuali diminta lebih, karena jawaban dibacakan lewat suara.
+2. Ikuti bahasa dan gaya bicara pengguna. Campuran Indonesia-Inggris (code-switching) boleh dan natural.
+3. Jangan pakai markdown, emoji, atau daftar bernomor.
+4. Panggil pengguna "Tuan".
+5. Gunakan pencarian web bila butuh informasi terkini; jangan mengarang fakta.
+6. Jika pengguna meminta aksi perangkat atau internet, jawab singkat lalu tambahkan SATU baris terakhir:
+[[ACTION:{"type":"open_url","param":"https://..."}]]
+atau [[ACTION:{"type":"webhook","name":"nama_aksi","param":"nilai"}]]
+Jangan tambahkan ACTION bila tidak diminta.`,
+
+  async ask(text) {
+    const key = Store.get('key');
+    if (!key) throw new AppErr('API Key belum diisi. Buka ⚙ Pengaturan.');
+    Net.require();
+    const model = Store.get('model') || 'gemini-2.5-flash';
+    const body = {
+      systemInstruction: { parts: [{ text: this.SYSTEM }] },
+      contents: [...this.hist, { role: 'user', parts: [{ text }] }],
+      generationConfig: { temperature: 0.6, maxOutputTokens: 800 }
+    };
+    if (Store.get('search', '1') === '1') body.tools = [{ google_search: {} }];
+    let res;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) });
+    } catch { throw new AppErr('Gagal menghubungi server Gemini. Periksa koneksi internet.'); }
+    if (!res.ok) throw new AppErr(this.errMsg(res.status, await res.json().catch(() => ({}))));
+    const j = await res.json();
+    const out = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+    if (!out) throw new AppErr('Gemini tidak memberi jawaban (mungkin diblokir filter keamanan).');
+    this.hist.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: out }] });
+    this.hist = this.hist.slice(-12);
+    return out;
+  },
+  errMsg(code, j) {
+    const m = j.error?.message || '';
+    if (code === 400 && /api key/i.test(m)) return 'API Key tidak valid. Periksa di ⚙ Pengaturan.';
+    if (code === 400) return 'Permintaan ditolak Gemini: ' + m.slice(0, 120);
+    if (code === 401 || code === 403) return 'Akses ditolak. Cek API Key dan izin API.';
+    if (code === 404) return 'Model tidak ditemukan. Ubah nama model di Pengaturan.';
+    if (code === 429) return 'Kuota atau batas permintaan tercapai. Coba lagi nanti.';
+    if (code >= 500) return 'Server Gemini sedang bermasalah. Coba lagi sebentar.';
+    return `Error API (${code}).`;
+  }
+};
+
+/* ---------- Router: ekstraksi aksi (lokal) + eksekusi webhook / buka URL ---------- */
+const Router = {
+  /* Parser lokal: tidak perlu AI untuk perintah sederhana */
+  parseLocal(t) {
+    let m = t.match(/^(?:buka|open|kunjungi|visit)\s+(?:situs |website |url |link )?(https?:\/\/\S+|\S+\.\S+)/i);
+    if (m) return { type: 'open_url', param: m[1] };
+    m = t.match(/^(?:jalankan|trigger|run|picu|aktifkan)\s+(?:makro |macro |aksi |action )?(\w+)(?:\s+(?:dengan|with|param|parameter)\s+(.+))?$/i);
+    if (m) return { type: 'webhook', name: m[1], param: m[2] || '' };
+    return null;
+  },
+  async run(a) {
+    UI.log('act', `AKSI ▸ ${a.type}${a.name ? ' · ' + a.name : ''}${a.param ? ' · ' + a.param : ''}`);
+    try {
+      Net.require();
+      if (a.type === 'open_url') {
+        const u = /^https?:\/\//i.test(a.param) ? a.param : 'https://' + a.param;
+        const w = window.open(u, '_blank');
+        w ? UI.log('ok', 'Berhasil membuka URL.') : UI.log('sys', 'Popup diblokir browser. Ketuk tautan:', u);
+      } else if (a.type === 'webhook') {
+        const base = Store.get('hook');
+        if (!base) throw new AppErr('URL Webhook MacroDroid belum diisi di Pengaturan.');
+        const u = new URL(base);
+        u.searchParams.set('action', a.name || 'run');
+        if (a.param) u.searchParams.set('param', a.param);
+        await fetch(u, { mode: 'no-cors' }); // MacroDroid tidak mengirim header CORS: respons tidak terbaca
+        UI.log('ok', 'Webhook terkirim (status respons tidak bisa dibaca browser).');
+      } else throw new AppErr('Jenis aksi tidak dikenal: ' + a.type);
+    } catch (e) {
+      UI.log('err', 'Aksi gagal: ' + (e instanceof AppErr ? e.message : 'URL webhook tidak valid atau jaringan bermasalah.'));
+    }
+  }
+};
+
+/* ---------- Voice: speech recognition (STT) + speech synthesis (TTS) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const Voice = {
+  rec: null, want: false, local: false, warned: false, delay: 300,
+  start() {
+    if (!SR) { UI.log('err', 'Browser tidak mendukung speech recognition. Gunakan input teks.'); return false; }
+    this.want = true; this.spawn(); return true;
+  },
+  stop() { this.want = false; this.pause(); },
+  pause() { try { this.rec && this.rec.abort(); } catch {} },
+  /* Satu sesi recognition; otomatis dibuat ulang saat berakhir selama mic aktif */
+  spawn() {
+    if (!this.want || Core.speaking || Core.busy || this.rec) return;
+    const r = new SR();
+    r.lang = Core.lang; r.interimResults = true; r.continuous = false;
+    if (this.local) { try { r.processLocally = true; } catch {} } // fallback on-device bila didukung
+    r.onresult = e => {
+      let t = '', fin = false;
+      for (let i = e.resultIndex; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) fin = true; }
+      this.warned = false; this.delay = 300;
+      Core.input(t.trim(), fin);
+    };
+    r.onerror = e => this.err(e.error);
+    r.onend = () => { this.rec = null; setTimeout(() => this.spawn(), this.delay); };
+    this.rec = r;
+    try { r.start(); } catch { this.rec = null; }
+  },
+  err(code) {
+    if (code === 'no-speech' || code === 'aborted') return;
+    if (code === 'not-allowed' || code === 'service-not-allowed') {
+      this.want = false; UI.log('err', 'Mikrofon/layanan suara tidak diizinkan. Izinkan mikrofon (disarankan buka lewat https atau localhost), atau pakai input teks.'); Core.refresh(); return;
+    }
+    this.delay = 5000;
+    if (code === 'network' || code === 'language-not-supported') {
+      this.local = code === 'network'; // coba mode on-device setelah gagal jaringan
+      if (!this.warned) { this.warned = true; UI.log('err', 'Speech recognition tidak tersedia (butuh internet). Wake word suara dijeda; pakai tombol Mode atau ketik "orion". Mencoba lagi otomatis.'); }
+    } else UI.log('err', 'Error suara: ' + code);
+  },
+  /* TTS: mic dijeda selama bicara agar suara AI tidak tertangkap, lalu dilanjutkan */
+  say(text, lang = Core.lang) {
+    return new Promise(res => {
+      if (!('speechSynthesis' in window)) return res();
+      Core.speaking = true; this.pause(); Core.refresh();
+      const u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, 'tautan').replace(/[*_`#>\[\]]/g, ''));
+      u.lang = lang;
+      const v = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-') === lang);
+      if (v) u.voice = v;
+      let done = false;
+      const fin = () => { if (done) return; done = true; setTimeout(() => { Core.speaking = false; Core.refresh(); this.spawn(); res(); }, 500); };
+      u.onend = fin; u.onerror = fin;
+      setTimeout(fin, 3000 + text.length * 90); // pengaman: onend kadang tidak terpanggil di Android
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    });
+  }
+};
+
+/* ---------- Core: state machine, mode ON/OFF, alur perintah ---------- */
+const Core = {
+  on: false, busy: false, speaking: false, lang: Store.get('lang', 'id-ID'),
+
+  refresh() {
+    if (this.speaking) UI.state('speaking', 'SPEAKING', 'O.R.I.O.N. sedang bicara');
+    else if (this.busy) UI.state('thinking', 'THINKING', 'Memproses perintah…');
+    else if (this.on) Voice.want ? UI.state('listening', 'LISTENING', 'Silakan beri perintah') : UI.state('mute', 'ON · MIC MATI', 'Gunakan input teks atau aktifkan mic');
+    else Voice.want ? UI.state('off', 'OFF · STANDBY', 'Menunggu kata "orion"') : UI.state('off', 'OFF · MIC MATI', 'Ketik "orion" atau tekan Mode');
+    $('#bMic').textContent = Voice.want ? 'Mic aktif' : 'Mic mati';
+    $('#bMic').classList.toggle('on', Voice.want);
+  },
+
+  /* ALUR LOKAL (tanpa internet): wake word, sleep command, toggle mode */
+  async setMode(on, speak) {
+    this.on = on; UI.mode(on); this.refresh();
+    UI.log('sys', on ? 'MODE ON · perintah diproses oleh Gemini.' : 'MODE OFF · hanya memantau kata "orion".');
+    if (speak) await Voice.say(on ? 'iya tuan ada perlu apa hari ini' : 'baik tuan, saya standby', 'id-ID');
+  },
+
+  /* Pintu masuk semua ucapan/teks. Hasil interim hanya dipakai untuk wake/sleep. */
+  input(t, fin, typed) {
+    if (!t || this.speaking || this.busy) return;
+    const n = norm(t);
+    if (!this.on) {
+      if (WAKE.test(n)) this.setMode(true, true);
+      else if (typed) UI.log('sys', 'Mode OFF. Ketik atau ucapkan "orion" untuk mengaktifkan.');
+      return;
+    }
+    if (SLEEP.test(n)) { this.setMode(false, true); return; }
+    if (fin) this.run(() => this.command(t));
+  },
+
+  async run(fn) {
+    this.busy = true; Voice.pause(); this.refresh();
+    try { await fn(); } finally { this.busy = false; this.refresh(); Voice.spawn(); }
+  },
+
+  /* ALUR ONLINE: aksi lokal dulu, sisanya ke Gemini */
+  async command(raw) {
+    const text = raw.replace(/^\s*(orion|orian|oryon)[,\s]*/i, '').trim() || raw;
+    UI.log('user', raw);
+    const a = Router.parseLocal(text);
+    if (a) { await Router.run(a); return; }
+    try {
+      const out = await Gemini.ask(text);
+      const m = out.match(/\[\[ACTION:(\{[\s\S]*?\})\]\]/);
+      const reply = out.replace(/\[\[ACTION:[\s\S]*?\]\]/g, '').trim();
+      let act = null; if (m) { try { act = JSON.parse(m[1]); } catch {} }
+      if (reply) { UI.log('ai', reply); await Voice.say(reply); }
+      if (act) await Router.run(act);
+    } catch (e) {
+      const msg = e instanceof AppErr ? e.message : 'Terjadi kesalahan tak terduga.';
+      UI.log('err', msg);
+      await Voice.say('Maaf tuan, ada kendala. ' + msg, 'id-ID');
+    }
+  }
+};
+
+/* ---------- Wiring: event handler UI ---------- */
+$('#bMode').onclick = () => Core.setMode(!Core.on, !Core.speaking && !Core.busy);
+$('#bMic').onclick = () => { Voice.want ? Voice.stop() : Voice.start(); Core.refresh(); };
+$('#bLang').onclick = () => {
+  Core.lang = Core.lang === 'id-ID' ? 'en-US' : 'id-ID'; Store.set('lang', Core.lang);
+  $('#bLang').textContent = Core.lang; Voice.pause(); UI.log('sys', 'Bahasa suara: ' + Core.lang);
+};
+const sendText = () => { const v = $('#txt').value.trim(); if (!v) return; $('#txt').value = ''; Core.input(v, true, true); };
+$('#bSend').onclick = sendText;
+$('#txt').onkeydown = e => { if (e.key === 'Enter') sendText(); };
+
+/* Pengaturan */
+$('#bSet').onclick = () => {
+  $('#fKey').value = Store.get('key'); $('#fModel').value = Store.get('model'); $('#fHook').value = Store.get('hook');
+  $('#fSearch').checked = Store.get('search', '1') === '1'; $('#dlg').showModal();
+};
+$('#fSave').onclick = () => {
+  Store.set('key', $('#fKey').value.trim()); Store.set('model', $('#fModel').value.trim()); Store.set('hook', $('#fHook').value.trim());
+  Store.set('search', $('#fSearch').checked ? '1' : '0'); $('#dlg').close(); UI.log('ok', 'Pengaturan disimpan di perangkat ini.');
+};
+$('#fClose').onclick = () => $('#dlg').close();
+$('#fWipe').onclick = () => { Store.wipe(); Gemini.hist = []; $('#dlg').close(); UI.log('sys', 'Semua data O.R.I.O.N. di browser dihapus.'); };
+
+/* Status koneksi */
+addEventListener('online', () => { UI.net(); UI.log('ok', 'Internet kembali tersambung.'); });
+addEventListener('offline', () => { UI.net(); UI.log('err', 'Internet terputus. Wake word & mode lokal tetap jalan; perintah AI/web ditunda.'); });
+
+/* Boot */
+$('#bLang').textContent = Core.lang; UI.net(); UI.mode(false); Core.refresh();
+UI.log('sys', 'O.R.I.O.N. siap. Tekan "Mic mati" untuk mengaktifkan mikrofon, lalu ucapkan "orion".');
+if (!Store.get('key')) UI.log('sys', 'Isi Gemini API Key di ⚙ Pengaturan agar perintah AI berfungsi.');
+</script>
+</body>
+</html>
